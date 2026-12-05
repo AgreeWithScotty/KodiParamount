@@ -1,0 +1,36 @@
+name: Kodi addon checker
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  kodi-addon-checker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install kodi-addon-checker
+        run: python -m pip install kodi-addon-checker==0.0.37
+
+      - name: Check add-ons
+        run: |
+          addons=()
+          for addon in repository.kodiparamount plugin.video.kodiparamount repository.kodiparamount.testing; do
+            if [ -f "$addon/addon.xml" ]; then
+              addons+=("$addon")
+            fi
+          done
+          if [ "${#addons[@]}" -eq 0 ]; then
+            echo "No add-on folders on this branch."
+            exit 0
+          fi
+          python -m kodi_addon_checker --branch omega "${addons[@]}"

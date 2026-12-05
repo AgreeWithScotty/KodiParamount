@@ -1,0 +1,41 @@
+name: Update repository
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-repository
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Fetch testing and release
+        run: |
+          git fetch --depth 1 origin testing
+          git fetch --depth 1 origin release
+
+      - name: Rebuild the repository indexes
+        run: python3 tools/build_repo.py --testing-ref origin/testing --release-ref origin/release
+
+      - name: Commit repository indexes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No add-on changes."
+            exit 0
+          fi
+          git commit -m "Update public and testing repository indexes."
+          git push origin HEAD:main
