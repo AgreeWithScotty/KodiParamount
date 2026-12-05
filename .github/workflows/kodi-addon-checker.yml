@@ -1,0 +1,30 @@
+name: Kodi addon checker
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  kodi-addon-checker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install kodi-addon-checker
+        run: python -m pip install kodi-addon-checker==0.0.37
+
+      - name: Check repository.kodiparamount
+        run: |
+          if [ ! -f repository.kodiparamount/addon.xml ]; then
+            echo "repository.kodiparamount is not on this branch."
+            exit 0
+          fi
+          python -m kodi_addon_checker --branch omega repository.kodiparamount
